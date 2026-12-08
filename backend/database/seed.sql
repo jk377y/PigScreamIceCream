@@ -1,7 +1,10 @@
 -- PSIC starting data: inserts only missing categories and flavors
 -- safe to rerun: ON CONFLICT DO NOTHING preserves existing rows and inventory without overwriting it
+
 -- run with psql after schema.sql using:
--- sudo -u postgres psql -d postgres -v ON_ERROR_STOP=1 < backend/database/seed.sql
+-- POWERSHELL COMMAND: & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f backend/database/seed.sql
+-- BASH COMMAND:psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f backend/database/seed.sql
+
 \set ON_ERROR_STOP on
 \connect pigs_scream_ice_cream
 

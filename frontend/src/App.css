@@ -725,7 +725,8 @@ input {
 	background: var(--color-cloud-white);
 }
 
-.item-details-facts .item-details-allergens {
+.item-details-facts .item-details-allergens,
+.item-details-facts .item-details-wide {
 	grid-column: 1 / -1;
 }
 

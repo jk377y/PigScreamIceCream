@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.exc import SQLAlchemyError
 
-from database import test_db_connection
+from database import test_db_connection, engine, text
 
 from auth import (
     register_customer,
@@ -278,3 +278,60 @@ def get_api_message():
     return {
         "message": "Hello from PigScream FastAPI backend!"
     }
+
+
+# ==========================================
+# Get All Ice Cream Flavors Endpoint
+# ==========================================
+
+@app.get("/api/flavors")
+def get_all_flavors():
+    """
+    Retrieve all ice cream flavors and their category names
+    from PostgreSQL and return them as a JSON array.
+    """
+
+    # SQL query: Join flavors with categories so the frontend
+    # receives the category name instead of only the category ID.
+    query = text("""
+        SELECT
+            f.flavor_id,
+            f.flavor_name,
+            c.category_name,
+            f.description,
+            f.serving_size_grams,
+            f.calories,
+            f.fat_grams,
+            f.sugar_grams,
+            f.ingredients,
+            f.allergens,
+            f.image_filename,
+            f.price,
+            f.availability_status,
+            f.stock_quantity
+        FROM public.flavors AS f
+        JOIN public.categories AS c
+            ON f.category_id = c.category_id
+        ORDER BY f.flavor_name;
+    """)
+
+    try:
+        # Open a connection using the existing database engine.
+        with engine.connect() as connection:
+            result = connection.execute(query)
+
+            # Convert database rows into dictionaries.
+            flavors = [
+                dict(row._mapping)
+                for row in result
+            ]
+
+            # Return all flavors as a JSON array.
+            return flavors
+
+    except SQLAlchemyError:
+        # Do not expose internal database details to the frontend.
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to retrieve flavors at this time. Please try again."
+        )
