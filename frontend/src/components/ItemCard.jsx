@@ -1,7 +1,20 @@
 import { useState } from 'react'
+import placeholderImage from '../assets/placeholder-image.jpg'
 
 const ItemCard = ({ item, onSelect, onAddToCart }) => {
     const [quantity, setQuantity] = useState(1)
+
+    // remember which image URL failed to load, so we can switch to the placeholder
+    const [failedImage, setFailedImage] = useState(null)
+
+    // use the placeholder if the item has no image, or if its image failed to load
+    const imageSrc = !item.image || failedImage === item.image ? placeholderImage : item.image
+
+    function handleImageError() {
+        // if the placeholder itself fails, do nothing (this stops an endless error loop)
+        if (imageSrc === placeholderImage) return
+        setFailedImage(item.image)
+    }
 
     // let keyboard users open the details with Enter/Space when the card itself is focused
     function handleCardKeyDown(event) {
@@ -26,11 +39,7 @@ const ItemCard = ({ item, onSelect, onAddToCart }) => {
             aria-label={`${item.name} - view details`}
         >
             <div className="item-card-image">
-                {item.image ? (
-                    <img src={item.image} alt={item.name} />
-                ) : (
-                    <span className="item-card-image-fallback" aria-hidden="true">🍨</span>
-                )}
+                <img src={imageSrc} alt={item.name} onError={handleImageError} />
                 <span className="item-card-hint">Details</span>
             </div>
 
