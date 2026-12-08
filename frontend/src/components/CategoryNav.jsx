@@ -1,5 +1,5 @@
-//TODO This will need to be adjusted to support the categories that are in the database.
-//TODO it should filter the results based on the tab button selected
+// one button per category; the Menu page builds the list from the flavors in the database
+// and filters the flavor cards when a button is selected
 const CategoryNav = ({ categories, selectedCategory, onSelectCategory }) => {
     return (
         <nav className="category-nav" aria-label="Flavor categories">

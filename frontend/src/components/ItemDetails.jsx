@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Modal from './Modal.jsx'
 import placeholderImage from '../assets/placeholder-image.jpg'
 
-//TODO shows the full info for whichever product the Menu page has selected
+// shows the full info for whichever flavor the Menu page has selected
 const ItemDetails = ({ item, onClose }) => {
     // remember which image URL failed to load, so we can switch to the placeholder
     const [failedImage, setFailedImage] = useState(null)
@@ -23,7 +23,11 @@ const ItemDetails = ({ item, onClose }) => {
             </div>
 
             <div className="item-details-info">
-                <span className="item-details-category">{item.category}</span>
+                <span className="item-details-category">
+                    {item.category}
+                    {/* only mention availability when it's something other than the usual "Available" (e.g. Seasonal) */}
+                    {item.availability && item.availability !== 'Available' && ` · ${item.availability}`}
+                </span>
                 <h2 id="item-details-title" className="item-details-name">{item.name}</h2>
                 <p className="item-details-description">{item.description}</p>
 
@@ -36,20 +40,27 @@ const ItemDetails = ({ item, onClose }) => {
                         <dt>Calories</dt>
                         <dd>{item.calories}</dd>
                     </div>
+                    <div>
+                        <dt>Fat</dt>
+                        <dd>{item.fat}</dd>
+                    </div>
+                    <div>
+                        <dt>Sugar</dt>
+                        <dd>{item.sugar}</dd>
+                    </div>
+                    <div className="item-details-wide">
+                        <dt>Ingredients</dt>
+                        <dd>{item.ingredients || 'Not listed'}</dd>
+                    </div>
                     <div className="item-details-allergens">
                         <dt>Allergens</dt>
-                        <dd>
-                            {item.allergens.length > 0
-                                ? item.allergens.map((allergen) => (
-                                      <span key={allergen} className="allergen-chip">{allergen}</span>
-                                  ))
-                                : 'None listed'}
-                        </dd>
+                        {/* shown exactly as stored, so "possible" / "may contain" warnings keep their meaning */}
+                        <dd>{item.allergens || 'None listed'}</dd>
                     </div>
                 </dl>
 
                 <p className="placeholder-note">
-                    Placeholder information for development only — not verified nutritional or allergen data.
+                    If you have a food allergy, please ask our staff before ordering.
                 </p>
             </div>
         </Modal>
