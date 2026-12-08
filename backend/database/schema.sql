@@ -1,7 +1,8 @@
 --! ATTENTION!!! DESTRUCTIVE COMMAND
 -- must be run with psql in the terminal using:
--- sudo -u postgres 
 
+-- POWERSHELL COMMAND: & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f backend/database/schema.sql
+-- BASH COMMAND: psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f backend/database/schema.sql
 
 \set ON_ERROR_STOP on
 
@@ -113,7 +114,7 @@ CREATE TABLE public.flavors (
     -- adding text fields and hard coding the values, opting to NOT use join queries for data
     allergens VARCHAR(500) NOT NULL DEFAULT '',
 
-    -- image file name only (e.g. '01 Vanilla Dream.png'); the file lives in frontend/src/assets/ice-cream-images
+    -- image file name only (e.g. '01 Vanilla Dream.png'); the file lives in frontend/public/ice-cream-images
     -- the frontend matches this name to its bundled image; NULL means the frontend shows its fallback icon
     image_filename VARCHAR(255),
 
