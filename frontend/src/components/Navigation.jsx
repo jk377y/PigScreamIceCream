@@ -4,7 +4,7 @@ const NAV_LINKS = [
     { page: 'about', label: 'About' },
 ]
 
-const Navigation = ({ currentPage, isCartOpen, onCartToggle }) => {
+const Navigation = ({ currentPage, isCartOpen, onCartToggle, cartCount }) => {
     return (
         // create nav buttons based on the NAV_LINKS array
         // if more links are needed, we can add them above and it will auto build them on the header
@@ -30,6 +30,12 @@ const Navigation = ({ currentPage, isCartOpen, onCartToggle }) => {
                         aria-controls="cart-panel"
                     >
                         <span aria-hidden="true">🛒</span> Cart
+                        {/* little bubble with the total scoops; hidden when the cart is empty */}
+                        {cartCount > 0 && (
+                            <span className="cart-count" aria-label={`${cartCount} scoops in cart`}>
+                                {cartCount}
+                            </span>
+                        )}
                     </button>
                 </li>
             </ul>
