@@ -34,7 +34,7 @@ function toMenuItem(flavor) {
     }
 }
 
-const Menu = ({ customer, onLoginSuccess }) => {
+const Menu = ({ customer, onLoginSuccess, onAddToCart }) => {
     const [menuItems, setMenuItems] = useState([])
     const [isLoading, setIsLoading] = useState(true)
     const [loadError, setLoadError] = useState(false)
@@ -83,14 +83,13 @@ const Menu = ({ customer, onLoginSuccess }) => {
             : menuItems.filter((item) => item.category === selectedCategory)
 
     // unauthenticated customers are asked to log in / sign up first.
-    // eslint-disable-next-line no-unused-vars -- item/quantity are used once the cart API exists
+    // logged-in customers get the flavor added to the cart (the cart itself lives in App.jsx)
     function handleAddToCart(item, quantity) {
         if (!customer) {
             setIsAuthOpen(true)
             return
         }
-        //TODO add `quantity` of `item` to the cart once the cart API exists.
-        //TODO Nothing is actually added yet; do not show a success message until it is.
+        onAddToCart(item, quantity)
     }
 
     // useCallback keeps these stable so the modal's Escape listener isn't re-attached every render

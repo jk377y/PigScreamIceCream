@@ -288,6 +288,89 @@ input {
 	font-weight: 400;
 }
 
+/* Cart contents: one row per flavor; scrolls if the cart gets long */
+.cart-list {
+	max-height: 360px;
+	margin: 12px 0 0;
+	padding: 0;
+	overflow-y: auto;
+	list-style: none;
+}
+
+.cart-item {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	padding: 10px 0;
+	border-bottom: 2px solid var(--color-sky-mist);
+}
+
+.cart-item-image {
+	flex-shrink: 0;
+	width: 56px;
+	height: 56px;
+	border-radius: 12px;
+	background: var(--color-sky-mist);
+	object-fit: cover;
+}
+
+.cart-item-info {
+	flex: 1;
+	min-width: 0;
+}
+
+.cart-item-name {
+	display: block;
+	margin-bottom: 6px;
+	font-weight: 800;
+	color: var(--color-midnight-navy);
+}
+
+.cart-item-controls {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.cart-remove-btn {
+	padding: 4px 10px;
+	border: none;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--color-slate);
+	font-size: 0.85rem;
+	font-weight: 700;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+.cart-remove-btn:hover {
+	background: var(--color-lavender-haze);
+	color: var(--color-amethyst);
+}
+
+.cart-total {
+	margin: 12px 0 0;
+	text-align: right;
+	font-weight: 800;
+	color: var(--color-midnight-navy);
+}
+
+/* Small bubble on the header Cart button showing total scoops */
+.cart-count {
+	display: inline-block;
+	min-width: 22px;
+	margin-left: 6px;
+	padding: 1px 6px;
+	border-radius: 999px;
+	background: var(--color-cloud-white);
+	color: var(--color-amethyst);
+	font-size: 0.85rem;
+	font-weight: 800;
+	text-align: center;
+}
+
 /* ---------- Footer ---------- */
 
 .site-footer {

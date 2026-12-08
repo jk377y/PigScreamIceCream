@@ -14,7 +14,18 @@ const DRIPS = [
     { x: 1385, width: 38, height: 84 },
 ]
 
-const Header = ({ currentPage, isCartOpen, onCartToggle, onCartClose, customer, onLogout }) => {
+const Header = ({
+    currentPage,
+    isCartOpen,
+    onCartToggle,
+    onCartClose,
+    cartItems,
+    cartCount,
+    onChangeCartQuantity,
+    onRemoveFromCart,
+    customer,
+    onLogout,
+}) => {
     return (
         <header className="site-header">
             <div className="header-bar">
@@ -30,6 +41,7 @@ const Header = ({ currentPage, isCartOpen, onCartToggle, onCartClose, customer, 
                     currentPage={currentPage}
                     isCartOpen={isCartOpen}
                     onCartToggle={onCartToggle}
+                    cartCount={cartCount}
                 />
                 {/* only shown for a backend-verified customer; nothing renders when logged out */}
                 {customer && (
@@ -73,7 +85,15 @@ const Header = ({ currentPage, isCartOpen, onCartToggle, onCartClose, customer, 
                 />
             </svg>
 
-            {isCartOpen && <Cart onClose={onCartClose} />}
+            {isCartOpen && (
+                <Cart
+                    cartItems={cartItems}
+                    cartCount={cartCount}
+                    onChangeQuantity={onChangeCartQuantity}
+                    onRemove={onRemoveFromCart}
+                    onClose={onCartClose}
+                />
+            )}
         </header>
     )
 }
