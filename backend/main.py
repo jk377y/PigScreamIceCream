@@ -343,7 +343,7 @@ def get_all_flavors():
             f.sugar_grams,
             f.ingredients,
             f.allergens,
-            f.image_file_name,
+            f.image_filename,
             f.price,
             f.availability_status,
             f.stock_quantity
