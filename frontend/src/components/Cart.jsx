@@ -8,7 +8,17 @@ function handleImageError(event) {
 }
 
 // floating cart panel; the cart itself is stored in App.jsx
-const Cart = ({ cartItems, cartCount, onChangeQuantity, onRemove, onClose }) => {
+const Cart = ({
+    cartItems,
+    cartCount,
+    onChangeQuantity,
+    onRemove,
+    onPlaceOrder,
+    isPlacingOrder,
+    orderMessage,
+    isLoggedIn,
+    onClose,
+}) => {
     return (
         <aside id="cart-panel" className="cart-panel" aria-label="Shopping cart">
             <div className="cart-header">
@@ -44,7 +54,7 @@ const Cart = ({ cartItems, cartCount, onChangeQuantity, onRemove, onClose }) => 
                                                 type="button"
                                                 className="quantity-btn"
                                                 onClick={() => onChangeQuantity(cartItem.id, -1)}
-                                                disabled={cartItem.quantity <= 1}
+                                                disabled={cartItem.quantity <= 1 || isPlacingOrder}
                                                 aria-label={`Decrease ${cartItem.name} quantity`}
                                             >
                                                 −
@@ -54,6 +64,7 @@ const Cart = ({ cartItems, cartCount, onChangeQuantity, onRemove, onClose }) => 
                                                 type="button"
                                                 className="quantity-btn"
                                                 onClick={() => onChangeQuantity(cartItem.id, 1)}
+                                                disabled={isPlacingOrder}
                                                 aria-label={`Increase ${cartItem.name} quantity`}
                                             >
                                                 +
@@ -63,6 +74,7 @@ const Cart = ({ cartItems, cartCount, onChangeQuantity, onRemove, onClose }) => 
                                             type="button"
                                             className="cart-remove-btn"
                                             onClick={() => onRemove(cartItem.id)}
+                                            disabled={isPlacingOrder}
                                             aria-label={`Remove ${cartItem.name} from cart`}
                                         >
                                             Remove
@@ -76,7 +88,25 @@ const Cart = ({ cartItems, cartCount, onChangeQuantity, onRemove, onClose }) => 
                     <p className="cart-total">
                         Total: {cartCount} {cartCount === 1 ? 'scoop' : 'scoops'}
                     </p>
+
+                    {/* only usable when logged in, and locked while the order is being sent */}
+                    <button
+                        type="button"
+                        className="place-order-btn"
+                        onClick={onPlaceOrder}
+                        disabled={!isLoggedIn || isPlacingOrder}
+                    >
+                        {isPlacingOrder ? 'Placing Order...' : 'Place Order'}
+                    </button>
+                    {!isLoggedIn && <p className="cart-login-hint">Please log in to place your order.</p>}
                 </>
+            )}
+
+            {/* success or error from the last order attempt (shown even after the cart empties) */}
+            {orderMessage && (
+                <p className={`cart-message cart-message-${orderMessage.type}`} role="status">
+                    {orderMessage.text}
+                </p>
             )}
         </aside>
     )
