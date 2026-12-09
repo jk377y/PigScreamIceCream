@@ -1,9 +1,11 @@
+
 # ============================================================
 # Pig Scream Ice Cream - Backend Dependencies
 # ============================================================
 #
 # Add all Python packages required by the backend below.
-# Include version numbers once dependencies are finalized.
+# Versions are pinned to the packages tested in the pigenv
+# virtual environment.
 #
 # Install dependencies using:
 # pip install -r requirements.txt
@@ -11,35 +13,28 @@
 # ============================================================
 
 # FastAPI - Backend API framework
-fastapi
+fastapi==0.165.0
 
 # Uvicorn - ASGI server for running FastAPI
-uvicorn[standard]
+uvicorn[standard]==0.54.0
 
+# SQLAlchemy - Python SQL toolkit used to manage PostgreSQL
+# database connections and execute SQL queries
+sqlalchemy==2.1.9
 
-# SQLAlchemy - Python SQL toolkit and ORM used to manage PostgreSQL database connections and execute SQL queries
-sqlalchemy
+# Psycopg - PostgreSQL database adapter used by SQLAlchemy
+psycopg[binary]==3.3.9
 
-# Psycopg - PostgreSQL database adapter used by SQLAlchemy to communicate with PostgreSQL
-psycopg[binary]
+# Python-dotenv - Loads environment variables from the .env file
+python-dotenv==1.2.4
 
-# Python-dotenv - Loads environment variables from the .env file, including the database connection URL
-python-dotenv
+# Pwdlib with Argon2 - Securely hashes customer passwords
+pwdlib[argon2]==0.4.2
 
-# 6. Pwdlib with Argon2
-# Securely hashes customer passwords before saving them in PostgreSQL.
-# Argon2 is the password-hashing algorithm.
-pwdlib[argon2]
+# PyJWT - Creates and verifies JSON Web Tokens (JWTs)
+# Used to verify a customer's login session
+PyJWT==2.15.1
 
-# 7. PyJWT
-# Creates and verifies JSON Web Tokens (JWTs).
-# Used to verify a customer's login session.
-PyJWT
-
-# 8. Email Validator
-# Validates email addresses submitted through the registration form.
-# Helps FastAPI reject incorrectly formatted email addresses.
-
-email-validator
-# Validates email addresses submitted through the registration form.
-# Helps FastAPI reject incorrectly formatted email addresses.
+# Email Validator - Validates email addresses submitted
+# through the customer registration form
+email-validator==2.4.0
