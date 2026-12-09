@@ -1,6 +1,6 @@
 from fastapi import FastAPI,HTTPException,Response, Cookie
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy.exc import SQLAlchemyError
 
 from database import test_db_connection, engine, text
@@ -23,11 +23,49 @@ class CustomerRegistration(BaseModel):
     Defines the information React must send when a customer signs up.
     FastAPI automatically validates these fields before registration.
     """
+    
 
     customer_name: str = Field(min_length=1, max_length=50)
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
 
+
+
+# ==========================================
+# Customer Order Request Models
+# ==========================================
+
+class OrderItemRequest(BaseModel):
+    """
+    Defines one flavor and its quantity in the customer's cart.
+    FastAPI validates these values before processing the order.
+    """
+
+    flavor_id: str = Field(min_length=1, max_length=10)
+
+    # Quantity must be a positive whole number.
+    # strict=True prevents values such as 2.5 or True.
+    quantity: int = Field(gt=0, strict=True)
+
+
+class OrderRequest(BaseModel):
+    """
+    Defines the complete shopping cart sent by the frontend.
+    """
+
+    # A customer must order at least one item.
+    items: list[OrderItemRequest] = Field(min_length=1)
+
+    # Prevent the same flavor from appearing more than once.
+    @field_validator("items")
+    @classmethod
+    def validate_unique_flavors(cls, items):
+        flavor_ids = [item.flavor_id for item in items]
+
+        if len(flavor_ids) != len(set(flavor_ids)):
+            raise ValueError("The same flavor cannot appear more than once.")
+
+        return items
 
 
 app = FastAPI(
@@ -305,7 +343,6 @@ def get_all_flavors():
             f.sugar_grams,
             f.ingredients,
             f.allergens,
-            f.image_filename,
             f.price,
             f.availability_status,
             f.stock_quantity
@@ -334,4 +371,137 @@ def get_all_flavors():
         raise HTTPException(
             status_code=503,
             detail="Unable to retrieve flavors at this time. Please try again."
+        )
+
+
+
+# ==========================================
+# Place Customer Order Endpoint
+# ==========================================
+
+@app.post("/api/orders", status_code=201)
+def place_order(
+    order: OrderRequest,
+    access_token: str | None = Cookie(default=None)
+):
+    """
+    Create a customer order and save all its flavor items.
+
+    The customer ID comes from the verified JWT cookie.
+    The frontend does not provide the customer ID.
+    """
+
+    # ------------------------------------------
+    # 1. Verify the customer's login session
+    # ------------------------------------------
+
+    if not access_token:
+        raise HTTPException(
+            status_code=401,
+            detail="You are not logged in. Please log in."
+        )
+
+    # Verify the JWT and retrieve the authenticated customer ID.
+    customer_id = verify_access_token(access_token)
+
+    if customer_id is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Your session is invalid or expired. Please log in again."
+        )
+
+    try:
+        # Confirm that the customer account still exists.
+        customer = get_customer_by_id(customer_id)
+
+        if customer is None:
+            raise HTTPException(
+                status_code=401,
+                detail="Customer account could not be found. Please log in again."
+            )
+
+        # ------------------------------------------
+        # 2. Start one database transaction
+        # ------------------------------------------
+
+        # All database changes inside this block are committed
+        # together if successful, or rolled back if an error occurs.
+        with engine.begin() as connection:
+
+            # ------------------------------------------
+            # 3. Validate flavors and retrieve prices
+            # ------------------------------------------
+
+            flavor_prices = {}
+
+            for item in order.items:
+
+                flavor = connection.execute(
+                    text("""
+                        SELECT flavor_id, price
+                        FROM public.flavors
+                        WHERE flavor_id = :flavor_id
+                    """),
+                    {"flavor_id": item.flavor_id}
+                ).mappings().first()
+
+                # Reject the request if a flavor does not exist.
+                if flavor is None:
+                    raise HTTPException(
+                        status_code=404,
+                        detail=f"Flavor '{item.flavor_id}' was not found."
+                    )
+
+                # Keep the price retrieved from PostgreSQL.
+                flavor_prices[item.flavor_id] = flavor["price"]
+
+            # ------------------------------------------
+            # 4. Create the order
+            # ------------------------------------------
+
+            order_result = connection.execute(
+                text("""
+                    INSERT INTO public.orders (customer_id)
+                    VALUES (:customer_id)
+                    RETURNING order_id
+                """),
+                {"customer_id": customer_id}
+            )
+
+            # Save the newly generated order ID.
+            order_id = order_result.scalar_one()
+
+            # ------------------------------------------
+            # 5. Save each flavor in the order
+            # ------------------------------------------
+
+            for item in order.items:
+
+                connection.execute(
+                    text("""
+                        INSERT INTO public.order_items
+                            (order_id, flavor_id, quantity, unit_price)
+                        VALUES
+                            (:order_id, :flavor_id, :quantity, :unit_price)
+                    """),
+                    {
+                        "order_id": order_id,
+                        "flavor_id": item.flavor_id,
+                        "quantity": item.quantity,
+                        "unit_price": flavor_prices[item.flavor_id]
+                    }
+                )
+
+        # The transaction has committed successfully.
+        return {
+            "message": "Order placed successfully!",
+            "order_id": order_id
+        }
+
+    except SQLAlchemyError:
+        # If a database operation fails, engine.begin()
+        # automatically rolls back the entire transaction.
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to place your order at this time. Please try again."
         )
