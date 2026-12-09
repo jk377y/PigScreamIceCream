@@ -457,7 +457,37 @@ def place_order(
                 flavor_prices[item.flavor_id] = flavor["price"]
 
             # ------------------------------------------
-            # 4. Create the order
+            # 4. Subtract inventory for each flavor
+            # ------------------------------------------
+
+            # Update flavors in the same (sorted) order every time.
+            # This lowers the chance of two orders blocking each other (deadlock).
+            for item in sorted(order.items, key=lambda item: item.flavor_id):
+
+                # PostgreSQL only subtracts if enough stock is available.
+                # Doing the math in the database keeps simultaneous orders safe.
+                updated_stock = connection.execute(
+                    text("""
+                        UPDATE public.flavors
+                        SET stock_quantity = stock_quantity - :quantity
+                        WHERE flavor_id = :flavor_id
+                          AND stock_quantity >= :quantity
+                        RETURNING stock_quantity
+                    """),
+                    {"flavor_id": item.flavor_id, "quantity": item.quantity}
+                ).first()
+
+                # No row returned means there was not enough stock.
+                # Raising here rolls back the whole transaction,
+                # including any inventory already subtracted above.
+                if updated_stock is None:
+                    raise HTTPException(
+                        status_code=409,
+                        detail=f"Not enough stock for flavor '{item.flavor_id}'. Please lower the quantity and try again."
+                    )
+
+            # ------------------------------------------
+            # 5. Create the order
             # ------------------------------------------
 
             order_result = connection.execute(
@@ -473,7 +503,7 @@ def place_order(
             order_id = order_result.scalar_one()
 
             # ------------------------------------------
-            # 5. Save each flavor in the order
+            # 6. Save each flavor in the order
             # ------------------------------------------
 
             for item in order.items:

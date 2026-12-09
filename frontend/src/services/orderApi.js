@@ -51,6 +51,11 @@ export async function placeOrder(cartItems) {
 		throw new Error('One of the flavors in your cart is no longer available. Please remove it and try again.');
 	}
 
+	// 409 means there isn't enough stock for one or more flavors
+	if (response.status === 409) {
+		throw new Error('One or more flavors don\'t have enough stock. Please adjust your cart and try again.');
+	}
+
 	// 422 means the cart info didn't pass FastAPI's checks
 	if (response.status === 422) {
 		throw new Error('Something in your cart doesn\'t look right. Please check your cart and try again.');
