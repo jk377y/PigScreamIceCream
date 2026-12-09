@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
 import Footer from './components/Footer.jsx'
 import Header from './components/Header.jsx'
@@ -6,6 +6,7 @@ import About from './pages/About.jsx'
 import Home from './pages/Home.jsx'
 import Menu from './pages/Menu.jsx'
 import { getCurrentCustomer, logoutCustomer } from './services/authApi.js'
+import { placeOrder } from './services/orderApi.js'
 
 // Use the URL hash (such as #/menu) to select a page without a routing library.
 const PAGE_NAMES = ['home', 'menu', 'about']
@@ -26,6 +27,13 @@ function App() {
 
     // total scoops across every flavor, e.g. 2 Vanilla + 1 Chocolate = 3
     const cartCount = cartItems.reduce((total, cartItem) => total + cartItem.quantity, 0)
+
+    // true while an order is being sent to FastAPI (disables the button and cart changes)
+    const [isPlacingOrder, setIsPlacingOrder] = useState(false)
+    // the latest order result shown in the cart: { type: 'success' | 'error', text } or null
+    const [orderMessage, setOrderMessage] = useState(null)
+    // a ref updates instantly (state waits for a re-render), so a fast double-click can't send two orders
+    const isSubmittingOrder = useRef(false)
 
     // `customer` is null when logged out, or holds customer details verified by FastAPI.
     // React must not treat locally saved data as proof that someone is logged in.
@@ -60,7 +68,11 @@ function App() {
     function addToCart(item, quantity) {
         // ignore anything that isn't a whole number of at least 1
         if (!Number.isInteger(quantity) || quantity < 1) return
+        // don't change the cart while an order is being sent
+        if (isPlacingOrder) return
 
+        // a new cart is being built, so hide the old order message
+        setOrderMessage(null)
         setCartItems((currentItems) => {
             const alreadyInCart = currentItems.some((cartItem) => cartItem.id === item.id)
 
@@ -78,6 +90,8 @@ function App() {
 
     // change a flavor's quantity by +1 or -1, but never go below 1 (use Remove for that)
     function changeCartQuantity(id, change) {
+        if (isPlacingOrder) return
+        setOrderMessage(null)
         setCartItems((currentItems) =>
             currentItems.map((cartItem) =>
                 cartItem.id === id ? { ...cartItem, quantity: Math.max(1, cartItem.quantity + change) } : cartItem
@@ -87,18 +101,47 @@ function App() {
 
     // take a flavor out of the cart completely
     function removeFromCart(id) {
+        if (isPlacingOrder) return
+        setOrderMessage(null)
         setCartItems((currentItems) => currentItems.filter((cartItem) => cartItem.id !== id))
+    }
+
+    // send the cart to FastAPI as an order
+    async function handlePlaceOrder() {
+        // only one order at a time, and only for a logged-in customer with something in the cart
+        if (isSubmittingOrder.current || !customer || cartItems.length === 0) return
+
+        isSubmittingOrder.current = true
+        setIsPlacingOrder(true)
+        setOrderMessage(null)
+
+        try {
+            const orderId = await placeOrder(cartItems)
+            // the order is saved, so now it's safe to empty the cart (the header count goes to 0 too)
+            setCartItems([])
+            setOrderMessage({ type: 'success', text: `Order placed successfully! Your order number is #${orderId}.` })
+        } catch (error) {
+            // keep the cart so the customer can try again
+            setOrderMessage({ type: 'error', text: error.message })
+            // 401 means FastAPI no longer sees a valid login, so show them as logged out
+            if (error.status === 401) setCustomer(null)
+        } finally {
+            isSubmittingOrder.current = false
+            setIsPlacingOrder(false)
+        }
     }
 
     // Ask the backend to end the session before clearing the customer from React.
     // TODO (Harshini): If a future API request confirms that the login has expired
     // (such as a 401 response), help App.jsx clear `customer` to log the user out.
+    // (placing an order already does this on a 401; see handlePlaceOrder above)
     const handleLogout = useCallback(async () => {
         try {
             await logoutCustomer()
             setCustomer(null)
             // the cart belongs to the logged-in customer, so empty and close it too
             setCartItems([])
+            setOrderMessage(null)
             setIsCartOpen(false)
             // send them back to Home (our hashchange listener swaps the page)
             window.location.hash = '#/home'
@@ -128,6 +171,9 @@ function App() {
                 cartCount={cartCount}
                 onChangeCartQuantity={changeCartQuantity}
                 onRemoveFromCart={removeFromCart}
+                onPlaceOrder={handlePlaceOrder}
+                isPlacingOrder={isPlacingOrder}
+                orderMessage={orderMessage}
                 customer={isCheckingSession ? null : customer}
                 onLogout={handleLogout}
             />

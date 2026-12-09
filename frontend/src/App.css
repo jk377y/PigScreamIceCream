@@ -357,6 +357,62 @@ input {
 	color: var(--color-midnight-navy);
 }
 
+.cart-remove-btn:disabled {
+	color: var(--color-horizon-blue);
+	background: transparent;
+	cursor: not-allowed;
+}
+
+/* Place Order: full-width version of the menu's Add to Cart button */
+.place-order-btn {
+	width: 100%;
+	margin-top: 12px;
+	padding: 10px;
+	border: none;
+	border-radius: 999px;
+	background: var(--color-cloud-blue);
+	color: var(--color-cloud-white);
+	font-size: 1rem;
+	font-weight: 800;
+	cursor: pointer;
+	transition: background 0.15s;
+}
+
+.place-order-btn:hover:not(:disabled) {
+	background: var(--color-amethyst);
+}
+
+.place-order-btn:disabled {
+	background: var(--color-horizon-blue);
+	cursor: not-allowed;
+}
+
+.cart-login-hint {
+	margin: 8px 0 0;
+	text-align: center;
+	font-size: 0.9rem;
+	color: var(--color-slate);
+}
+
+/* Order result shown at the bottom of the cart */
+.cart-message {
+	margin: 12px 0 0;
+	padding: 10px 12px;
+	border-radius: 12px;
+	font-weight: 700;
+	text-align: center;
+}
+
+.cart-message-success {
+	background: var(--color-lavender-haze);
+	color: var(--color-amethyst);
+}
+
+.cart-message-error {
+	background: #fdecec;
+	color: #b42318;
+}
+
 /* Small bubble on the header Cart button showing total scoops */
 .cart-count {
 	display: inline-block;

@@ -23,6 +23,9 @@ const Header = ({
     cartCount,
     onChangeCartQuantity,
     onRemoveFromCart,
+    onPlaceOrder,
+    isPlacingOrder,
+    orderMessage,
     customer,
     onLogout,
 }) => {
@@ -91,6 +94,10 @@ const Header = ({
                     cartCount={cartCount}
                     onChangeQuantity={onChangeCartQuantity}
                     onRemove={onRemoveFromCart}
+                    onPlaceOrder={onPlaceOrder}
+                    isPlacingOrder={isPlacingOrder}
+                    orderMessage={orderMessage}
+                    isLoggedIn={Boolean(customer)}
                     onClose={onCartClose}
                 />
             )}
