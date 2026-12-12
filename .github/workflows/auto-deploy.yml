@@ -1,9 +1,65 @@
-# This is a placeholder only.
-#
-# Pig Scream Ice Cream - CI/CD Pipeline
-#
-# TODO: Configure GitHub Actions workflow.
-# This workflow will eventually handle:
-# - Frontend build and deployment
-# - Backend deployment to AWS EC2
-#
+name: PSIC Auto Deploy
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'backend/**'
+      - '.github/workflows/auto-deploy.yml'
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-backend:
+    name: Deploy Backend
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    env:
+      EC2_INSTANCE_ID: ${{ vars.BACKEND_EC2_INSTANCE_ID }}
+      EC2_HOST: ${{ vars.BACKEND_EC2_HOST }}
+      EC2_USER: ${{ vars.BACKEND_EC2_USER }}
+      EC2_KNOWN_HOST: ${{ vars.BACKEND_EC2_KNOWN_HOST }}
+
+    steps:
+      # Authenticate with AWS
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # Verify AWS authentication
+      - name: Verify AWS connection
+        run: aws sts get-caller-identity
+
+      # Create a temporary SSH key
+      - name: Generate SSH key
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          ssh-keygen -t ed25519 -f ~/.ssh/deploy_key -N ""
+          echo "$EC2_KNOWN_HOST" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      # Authorize the SSH key and connect to EC2
+      - name: Test EC2 connection
+        run: |
+          aws ec2-instance-connect send-ssh-public-key \
+            --instance-id "$EC2_INSTANCE_ID" \
+            --instance-os-user "$EC2_USER" \
+            --ssh-public-key file://$HOME/.ssh/deploy_key.pub
+
+          ssh -i ~/.ssh/deploy_key \
+            -o StrictHostKeyChecking=yes \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o ConnectTimeout=15 \
+            "$EC2_USER@$EC2_HOST" \
+            'whoami && hostname && systemctl is-active psic-backend'
+            
