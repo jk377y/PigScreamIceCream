@@ -536,3 +536,11 @@ def place_order(
             status_code=503,
             detail="Unable to place your order at this time. Please try again."
         )
+
+# Test endpoint to verify automated backend deployments
+@app.get("/api/deployment-test")
+def deployment_test():
+    return {
+        "status": "success",
+        "message": "Hello from Cloud9! Automated backend deployment is working."
+    }
